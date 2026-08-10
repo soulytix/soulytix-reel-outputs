@@ -10,9 +10,14 @@ if [ "$(id -u)" -eq 0 ]; then SUDO=""; else SUDO="sudo"; fi
 
 export DEBIAN_FRONTEND=noninteractive
 
-$SUDO apt-get update -qq
-
-$SUDO apt-get install -y --no-install-recommends \
+# Refresh the index and install in one shell invocation so the index cannot go
+# stale between the two. --no-install-recommends keeps ffmpeg's VA-API/VDPAU
+# hardware-acceleration stack (libva*, mesa-*-drivers, i965-va-driver, libcaca0)
+# out entirely: this is a headless CPU-only container with no GPU to accelerate
+# with, and those recommends 404 when the mirror pool rotates versions.
+$SUDO apt-get update -qq -o Acquire::Retries=5 && \
+$SUDO apt-get install -y --no-install-recommends --fix-missing \
+  -o Acquire::Retries=5 \
   ffmpeg \
   imagemagick \
   jq \
@@ -21,6 +26,8 @@ $SUDO apt-get install -y --no-install-recommends \
   git-lfs \
   unzip \
   ca-certificates \
+  nodejs \
+  npm \
   python3 \
   python3-pip \
   python3-venv \
@@ -38,4 +45,6 @@ $SUDO rm -rf /var/lib/apt/lists/*
 
 ffmpeg -version | head -1
 ffprobe -version | head -1
+node --version
+npm --version
 echo "Soulytix Studios environment ready."
